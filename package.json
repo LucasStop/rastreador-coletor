@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "collect": "node --env-file-if-exists=.env --experimental-strip-types src/run.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"tests/**/*.test.ts\"",
@@ -22,6 +23,7 @@
     "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
     "playwright": "^1.65.1"
   }
 }
