@@ -148,6 +148,30 @@ describe('createSupabaseRepository (US-03)', () => {
     ]);
   });
 
+  it('marks a product as alerted with the column names', async () => {
+    const { client, calls } = fakeSupabase({});
+
+    await createSupabaseRepository(client).markAlerted(
+      'p1',
+      149900,
+      '2026-12-01T12:00:00.000Z',
+    );
+
+    assert.deepEqual(calls, [
+      {
+        table: 'products',
+        method: 'update',
+        args: [
+          {
+            last_alerted_at: '2026-12-01T12:00:00.000Z',
+            last_alerted_price_cents: 149900,
+          },
+        ],
+      },
+      { table: 'products', method: 'eq', args: ['id', 'p1'] },
+    ]);
+  });
+
   it('throws when Supabase returns an error', async () => {
     const { client } = fakeSupabase({
       error: { message: 'permission denied for table products' },

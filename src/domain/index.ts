@@ -1,3 +1,5 @@
+export { shouldAlert } from './alert.ts';
+export type { AlertInput } from './alert.ts';
 export { ExtractionError } from './extractor.ts';
 export type {
   ExtractionErrorCode,

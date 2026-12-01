@@ -11,5 +11,6 @@ export interface CollectorRepository {
   listActiveProducts(): Promise<Product[]>;
   insertPrice(price: NewPrice): Promise<void>;
   updateProductTitle(productId: string, title: string): Promise<void>;
+  markAlerted(productId: string, priceCents: number, at: string): Promise<void>;
   insertCollectionError(error: NewCollectionError): Promise<void>;
 }
