@@ -17,7 +17,7 @@ id: mvp
 labels: epic
 depende: fundacao
 
-Histórias do PRD para a primeira onda (Kabum e Mercado Livre), coleta diária no GitHub Actions, gravação no Supabase e alertas via ntfy. Cada sub-issue é uma história com critério de aceite.
+Histórias do PRD para a primeira onda (Kabum), coleta diária no GitHub Actions (12:00 UTC / 09:00 BRT), gravação no Supabase e alertas via ntfy. Cada sub-issue é uma história com critério de aceite.
 
 ## chore(ci): esteira de CI e lefthook rodando
 id: ci
@@ -62,9 +62,9 @@ labels: fundacao
 pai: fundacao
 depende: ci, testing, architecture, api
 
-Criar as migrações reversíveis (`up`/`down`) das tabelas `products`, `price_history` e `collection_errors` com políticas RLS em `supabase/migrations/`, `.env.example` e a interface comum `PriceExtractor` (`url -> { priceCents, title, available }`) em `src/domain/`.
+Criar as migrações reversíveis (`up`/`down`) das tabelas `products` (com `user_id`, `last_alerted_at` e `last_alerted_price_cents`), `price_history` e `collection_errors`, a view `products_with_last_price` e políticas RLS por `auth.uid()` em `supabase/migrations/`, `.env.example` e a interface comum `PriceExtractor` (`url -> { priceCents, title, available }`) em `src/domain/`.
 
-Aceite: migrações aplicam e revertem sem erro, `.env.example` lista todos os segredos necessários e os tipos de domínio passam em `yarn typecheck`.
+Aceite: migrações aplicam e revertem sem erro no Supabase CLI local (Docker), `.env.example` lista todos os segredos necessários e os tipos de domínio passam em `yarn typecheck`.
 
 ## US-01: Extrair preço de produto na Kabum pela página do produto
 id: us-01
@@ -78,23 +78,11 @@ Implementar `KabumExtractor` atrás da interface comum `PriceExtractor` e salvar
 
 Aceite: Dado uma URL de página de produto da Kabum e suas fixtures HTML salvas, quando o extrator executa sem acesso à rede, então retorna preço em centavos, título e disponibilidade corretos, e lança erro tipado quando o preço não puder ser extraído.
 
-## US-02: Extrair preço de produto no Mercado Livre pela API oficial
-id: us-02
-labels: feature
-pai: mvp
-depende: setup
-
-Como dono do rastreador, quero extrair preço, título e disponibilidade de produtos do Mercado Livre pela API oficial autenticada com token de app de desenvolvedor, para monitorar itens sem scraping bloqueado.
-
-Implementar `MercadoLivreExtractor` atrás da interface comum `PriceExtractor`, resolvendo o item ID pela URL do produto e lendo o token via variável de ambiente. Salvar fixtures JSON em `tests/fixtures/mercadolivre/` (item ativo, pausado/indisponível e erro 401/403/404).
-
-Aceite: Dado uma URL de produto do Mercado Livre e as fixtures JSON salvas da API oficial, quando o extrator executa com cliente HTTP simulado, então retorna preço em centavos, título e disponibilidade corretos, e lança erro tipado em caso de falha de autenticação ou resposta inválida.
-
 ## US-03: Coletar preços cadastrados no Supabase com isolamento de falhas
 id: us-03
 labels: feature
 pai: mvp
-depende: us-01, us-02
+depende: us-01
 
 Como dono do rastreador, quero que o orquestrador leia os produtos ativos do Supabase, execute o extrator da loja correspondente e grave os preços em `price_history`, sem que uma loja fora do ar ou extrator quebrado derrube a rodada inteira.
 
@@ -108,11 +96,11 @@ labels: feature
 pai: mvp
 depende: us-03
 
-Como dono do rastreador, quero receber notificação no celular via ntfy quando o preço de um produto disponível cair igual ou abaixo do alvo e quando algum extrator falhar na rodada, para agir rápido numa promoção ou corrigir um extrator quebrado.
+Como dono do rastreador, quero receber notificação no celular via ntfy na primeira vez que o preço de um produto disponível cair igual ou abaixo do alvo (ou novamente apenas se cair abaixo do último preço alertado) e quando algum extrator falhar na rodada, para agir rápido numa promoção sem receber alertas repetidos.
 
-Implementar regra de comparação de preço-alvo em `src/domain/` e cliente `ntfy` em `src/notifications/`, integrados ao final da rodada em `src/run.ts`. Testes com servidor/fetch simulado sem enviar notificações reais no CI.
+Implementar regra de comparação de preço-alvo e controle por `last_alerted_at` / último preço alertado em `src/domain/` e cliente `ntfy` em `src/notifications/`, integrados ao final da rodada em `src/run.ts`. Testes com servidor/fetch simulado usando `node:test`, sem enviar notificações reais no CI.
 
-Aceite: Dado um produto disponível cujo preço extraído ficou igual ou abaixo do preço-alvo e outro produto cujo extrator falhou, quando o processamento pós-coleta executa com ntfy simulado, então dispara o alerta de preço com link e o aviso de falha, sem expor segredos nos logs.
+Aceite: Dado um produto disponível cujo preço extraído ficou igual ou abaixo do preço-alvo na primeira vez (ou abaixo do último preço alertado) e outro produto cujo extrator falhou, quando o processamento pós-coleta executa com ntfy simulado, então dispara o alerta de preço com link, atualiza `last_alerted_at` e o último preço alertado, e envia o aviso de falha sem expor segredos nos logs.
 
 ## US-05: Agendar coleta diária no GitHub Actions e validar primeiro alerta real
 id: us-05
@@ -122,11 +110,18 @@ depende: us-04
 
 Como dono do rastreador, quero um workflow diário no GitHub Actions executando o coletor automaticamente na nuvem com os segredos configurados, para monitorar 5 produtos reais sem depender do Mac ligado e receber o primeiro alerta real.
 
-Criar `.github/workflows/collect.yml` com `schedule` (1 vez por dia) e `workflow_dispatch`, configurar secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, token ML, `NTFY_TOPIC`) e validar a Definição de Pronto da semana 1 (5 produtos reais por 3 dias seguidos e primeiro alerta real no iPhone).
+Criar `.github/workflows/collect.yml` com `schedule` diário às 12:00 UTC (09:00 BRT) e `workflow_dispatch`, configurar secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NTFY_TOPIC`) e validar a Definição de Pronto da semana 1 (5 produtos reais da Kabum por 3 dias seguidos e primeiro alerta real no iPhone).
 
-Aceite: Dado o workflow configurado no GitHub Actions e 5 produtos reais cadastrados (Kabum e Mercado Livre), quando o workflow roda diariamente por 3 dias seguidos, então grava o histórico no Supabase, registra/avisa qualquer falha e entrega o primeiro alerta real no celular via ntfy.
+Aceite: Dado o workflow configurado no GitHub Actions (cron 12:00 UTC / 09:00 BRT e `workflow_dispatch`) e 5 produtos reais cadastrados na Kabum, quando o workflow roda diariamente por 3 dias seguidos, então grava o histórico no Supabase, registra/avisa qualquer falha e entrega o primeiro alerta real no celular via ntfy.
 
-<!-- Questões em aberto (fora dos blocos para o criar-issues.sh não virar issue):
+## US-02: Extrair preço de produto no Mercado Livre pela API oficial
+id: us-02
+labels: bloqueada
 
-- A tabela `User Stories` em `docs/PRD.md` ainda contém apenas o placeholder `US-01`; confirmar se `US-01` a `US-05` propostas acima devem ser transcritas para `docs/PRD.md` antes de rodar `criar-issues.sh`.
--->
+Bloqueada fora do MVP: a conta do Lucas no Mercado Livre não tem permissão para criar aplicação de desenvolvedor ("No tenés permiso para crear aplicaciones"). Pedido já enviado ao suporte. Quando liberado, definir também a estratégia de renovação do token OAuth no GitHub Actions antes da implementação.
+
+Como dono do rastreador, quero extrair preço, título e disponibilidade de produtos do Mercado Livre pela API oficial autenticada com token de app de desenvolvedor, para monitorar itens sem scraping bloqueado.
+
+Implementar `MercadoLivreExtractor` atrás da interface comum `PriceExtractor`, resolvendo o item ID pela URL do produto e lendo o token via variável de ambiente. Salvar fixtures JSON em `tests/fixtures/mercadolivre/` (item ativo, pausado/indisponível e erro 401/403/404).
+
+Aceite: Dado uma URL de produto do Mercado Livre e as fixtures JSON salvas da API oficial, quando o extrator executa com cliente HTTP simulado, então retorna preço em centavos, título e disponibilidade corretos, e lança erro tipado em caso de falha de autenticação ou resposta inválida.
