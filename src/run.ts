@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { collectRound } from './collector.ts';
 import { KabumExtractor } from './extractors/index.ts';
+import { createNtfyNotifier } from './notifications/ntfy.ts';
 import { createSupabaseRepository } from './storage/supabase.ts';
 
 function requireEnv(name: string): string {
@@ -20,6 +21,11 @@ const client = createClient(
 const summary = await collectRound({
   repo: createSupabaseRepository(client),
   extractors: [new KabumExtractor()],
+  notify: createNtfyNotifier({
+    url: requireEnv('NTFY_URL'),
+    topic: requireEnv('NTFY_TOPIC'),
+    token: process.env.NTFY_TOKEN || undefined,
+  }),
   now: () => new Date(),
 });
 

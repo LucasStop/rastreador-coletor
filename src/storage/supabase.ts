@@ -74,6 +74,17 @@ export function createSupabaseRepository(
       assertNoError(error);
     },
 
+    async markAlerted(productId: string, priceCents: number, at: string) {
+      const { error } = await client
+        .from('products')
+        .update({
+          last_alerted_at: at,
+          last_alerted_price_cents: priceCents,
+        })
+        .eq('id', productId);
+      assertNoError(error);
+    },
+
     async insertCollectionError(collectionError: NewCollectionError) {
       const { error } = await client.from('collection_errors').insert({
         product_id: collectionError.productId,
