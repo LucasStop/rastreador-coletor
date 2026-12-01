@@ -1,0 +1,32 @@
+name: probe
+
+# Checa se as lojas respondem a partir dos IPs do GitHub Actions.
+# Rodar de novo (Actions > probe > Run workflow) quando uma loja passar a bloquear.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['probe/**', '.github/workflows/probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: curl
+        run: |
+          { echo '## curl (IP do GitHub Actions)'; probe/curl.sh; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chromium headless
+        run: |
+          cd "$RUNNER_TEMP"
+          echo '{"private":true,"type":"module"}' > package.json
+          yarn add -s playwright
+          yarn -s playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/probe/browser.mjs" .
+          { echo '## Chromium headless (IP do GitHub Actions)'; node browser.mjs "$GITHUB_WORKSPACE/probe/urls.txt"; } | tee -a "$GITHUB_STEP_SUMMARY"
