@@ -6,7 +6,7 @@ Status: aprovada em 2026-12-01
 
 ## 1. Visão
 - Consumidores: app SwiftUI nativo para iPhone e Mac (repo irmão `rastreador-precos`) e o próprio coletor (Node/TypeScript no GitHub Actions).
-- Base URL e ambientes: produção `https://<project-ref>.supabase.co/rest/v1`; local/dev `http://127.0.0.1:54321/rest/v1` (Supabase CLI local via Docker).
+- Base URL e ambientes: produção `https://<project-ref>.supabase.co/rest/v1`; local/dev `http://127.0.0.1:55321/rest/v1` (Supabase CLI local via Docker; bloco `5532x` para não colidir com outros projetos locais).
 - Estilo: REST (PostgREST do Supabase) · Formato: JSON, UTF-8
 
 ## 2. Convenções
@@ -55,7 +55,7 @@ O PostgREST do Supabase devolve JSON padronizado (`code`, `message`, `details`, 
 | `POST /products` | `authenticated` | Cadastra produto (`user_id`, `url`, `store`, `target_price_cents`) | `tests/integration/supabase-repository.test.ts` |
 | `PATCH /products?id=eq.{id}` | `authenticated`, `service_role` | Atualiza `target_price_cents`, `active`, `title`, `last_alerted_at` ou `last_alerted_price_cents` | `tests/integration/supabase-repository.test.ts` |
 | `DELETE /products?id=eq.{id}` | `authenticated` | Remove produto e histórico em cascata | `tests/integration/supabase-repository.test.ts` |
-| `GET /price_history?product_id=eq.{id}&order=collected_at.asc` | `authenticated` | Lê histórico de preços para o gráfico no app | `tests/integration/supabase-repository.test.ts` |
+| `GET /price_history?product_id=eq.{id}&order=collected_at.desc&limit=365` | `authenticated` | Lê histórico recente de preços para o gráfico no app (ordenado crescente no cliente) | `tests/integration/supabase-repository.test.ts` |
 | `POST /price_history` | `service_role` | Grava coleta diária (`price_cents`, `currency`, `available`) | `tests/integration/supabase-repository.test.ts` |
 | `POST /collection_errors` | `service_role` | Registra falha de extração sem interromper a rodada | `tests/integration/supabase-repository.test.ts` |
 | `GET /collection_errors?product_id=eq.{id}&order=occurred_at.desc&limit=10` | `authenticated` | Consulta últimas falhas de coleta de um produto | `tests/integration/supabase-repository.test.ts` |

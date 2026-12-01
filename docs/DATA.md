@@ -15,7 +15,7 @@ Status: aprovada em 2026-12-01
 | `products` | Produtos monitorados (`user_id`, URL da página do produto, loja `kabum` na primeira onda, preço-alvo em centavos, título, `active`, `last_alerted_at` e `last_alerted_price_cents`) | `id` (UUID) | 1:N com `price_history` e `collection_errors`; N:1 com `auth.users` (`user_id`) | Não |
 | `price_history` | Histórico diário de preços extraídos (`price_cents`, `currency`, `available`, `collected_at`) | `id` (UUID) | N:1 com `products` (`product_id`) | Não |
 | `collection_errors` | Registro de falhas por produto/extrator (`store`, `error_type`, `error_message`, `occurred_at`) sem derrubar a rodada | `id` (UUID) | N:1 com `products` (`product_id`) | Não |
-| `products_with_last_price` (view) | View de leitura para o app SwiftUI que devolve cada produto com o último registro de `price_history` | `id` (de `products`) | Consulta sobre `products` + `price_history` | Não |
+| `products_with_last_price` (view) | View de leitura para o app SwiftUI que devolve cada produto com o último registro de `price_history` (`last_price_cents`, `last_price_currency`, `last_price_available`, `last_collected_at`) | `id` (de `products`) | Consulta sobre `products` + `price_history` | Não |
 
 Diagrama (opcional):
 
@@ -70,7 +70,7 @@ erDiagram
 ## 4. Migrações
 - Ferramenta: Supabase CLI local com Docker (`supabase/migrations/*.sql`). Toda migração é reversível (`down`) e testada subindo e descendo localmente (ver [TESTING.md](TESTING.md)).
 - Mudança destrutiva em duas etapas: acrescentar e migrar dados, só depois remover (essencial para não quebrar o app SwiftUI que lê o mesmo banco).
-- Migração em produção: aplicada antes de ativar o código do coletor ou do app que depende do novo schema; rollback via script `down` correspondente.
+- Migração em produção: aplicada antes de ativar o código do coletor ou do app que depende do novo schema; rollback via script `down` correspondente seguido de `supabase migration repair --status reverted <versao>` para alinhar `supabase_migrations.schema_migrations`.
 
 ## 5. Dados pessoais e LGPD
 - Dados pessoais coletados e base legal: nenhum dado pessoal de terceiros; apenas URLs públicas de produtos, preços-alvo e a conta única de autenticação do dono.
