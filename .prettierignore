@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+yarn.lock
+package-lock.json
+# docs aprovadas e probe ficam como estão
+*.md
+lefthook.yml
+probe/
