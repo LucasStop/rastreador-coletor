@@ -51,6 +51,11 @@ Preencher uma linha por parte listada em ARCHITECTURE.md. Tipos: estático, unit
 | US-04 (Alertas ntfy) | Dado produto disponível que cruza o alvo pela primeira vez (ou cai abaixo do último preço alertado) e produto com erro, dispara alerta de preço, atualiza `last_alerted_at` e envia aviso de falha via ntfy sem expor segredos | `tests/unit/alerts.test.ts`, `tests/integration/ntfy.test.ts` | unitário + integração (fake HTTP) |
 | US-05 (Workflow diário e alerta real) | Dado 5 produtos reais da Kabum por 3 dias no GitHub Actions (12:00 UTC / 09:00 BRT), grava histórico diário e entrega primeiro alerta real no celular via ntfy | `.github/workflows/collect.yml` + verificação no iPhone físico | smoke / manual em aparelho |
 
+## Validação da semana 1 (US-05)
+
+- Cron diário: execuções `schedule` com sucesso e 5/5 produtos em 2026-12-03, 04 e 05 (e seguintes). O GitHub entrega o cron de 12:00 UTC com horas de atraso.
+- Alerta no iPhone: entregue em 2026-12-02 e conferido pelo Lucas. Foi forçado: `workflow_dispatch` com o alvo do produto elevado acima do preço atual, depois restaurado. Produto, preço e entrega via ntfy reais. Nenhum alerta espontâneo até 2026-12-08, porque nenhum preço chegou ao alvo.
+
 ## 6. Comandos
 
 ```bash
